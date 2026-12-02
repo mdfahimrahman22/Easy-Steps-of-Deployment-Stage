@@ -16,12 +16,18 @@ Inspect `package.json`, `next.config.*`, `middleware.js` / `proxy.ts`, `app/api/
 
 If the user asked for "Cloudflare Pages" but the app requires OpenNext, explain briefly that `@opennextjs/cloudflare` deploys to Cloudflare Workers (which supports GitHub auto-deploy, custom domains, and previews identically in the **Workers & Pages** dashboard).
 
-## 2. Confirm Account, Branches, and Environment Variables
+## 2. Confirm Account, Branches, and Environment Variables (Ask User Before Building)
 
-Before modifying or deploying:
-1. **Cloudflare Account:** Run `npx wrangler whoami` (or Cloudflare MCP `execute` `GET /accounts`). If multiple accounts exist, **always** confirm which account email/ID to target and set `CLOUDFLARE_ACCOUNT_ID` explicitly on every Wrangler/OpenNext command.
-2. **Branches & Worker Names:** Confirm the `dev` and `prod` branch names (e.g., `dev` → `<app>-dev`, `main` → `<app>-prod`).
-3. **Environment Variables:** Check `.env.local` and search the codebase for `NEXT_PUBLIC_*` variables. Remember `next build` bakes `NEXT_PUBLIC_*` into client bundles at **build time** (and shell env vars override `.env.local`).
+Before modifying files or deploying, **always ask the user to confirm** these three items (use `ask_question` where appropriate):
+
+1. **Cloudflare Account:** Run `npx wrangler whoami` (or Cloudflare MCP `execute` `GET /accounts`). List the available accounts and ask the user **which Cloudflare account email / ID** to deploy to. Always set `CLOUDFLARE_ACCOUNT_ID` explicitly on every Wrangler/OpenNext command.
+2. **Single vs. Multi-Branch & Monorepo Apps:**
+   - If the repo is a **monorepo** (has `pnpm-workspace.yaml`, `turbo.json`, `apps/`, or root `workspaces`), list the deployable frontend apps (e.g., `apps/admin`, `apps/web`) and ask the user **which app(s)** to deploy (each app becomes its own Worker).
+   - Ask whether each app needs **single-branch** or **multi-branch** deployment (separate Cloudflare apps for `dev` and `prod`, e.g., `dev` → `<app>-dev`, `main` → `<app>-prod`), and confirm which Git branch maps to each.
+3. **Environment Variables (Separate for `dev` and `prod`):**
+   - Inspect `.env*` files and search the codebase for all `NEXT_PUBLIC_*` (and any server-side) variables.
+   - **Never silently use `localhost` / `127.0.0.1` or assume `.env.local` values apply to production.** If `.env.local` has `localhost` or only one environment's URL, explicitly ask the user to confirm the separate URLs and values for **each** environment (`dev` vs `prod`, e.g., `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_ENV`, and API/license keys).
+   - Remember `next build` bakes `NEXT_PUBLIC_*` into client bundles at **build time**, and shell env vars override `.env.local`.
 
 ## 3. Configure OpenNext & Wrangler
 
@@ -74,6 +80,10 @@ Before modifying or deploying:
    - Create triggers via `POST /accounts/{account_id}/builds/triggers` for `dev` (`branch_includes: ["dev"]`, `build_command: "npx opennextjs-cloudflare build --env dev"`, `deploy_command: "npx opennextjs-cloudflare deploy --env dev"`) and `prod` (`branch_includes: ["main"]`, `--env prod`).
    - Set build-time env vars (including `NODE_VERSION: "22"`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_ENV`, and secrets with `is_secret: true`) via `PATCH /accounts/{account_id}/builds/triggers/{trigger_uuid}/environment_variables`.
    - Verify with `GET /accounts/{account_id}/builds/workers/{script_tag}` that `auto_build_enabled: true` and `git_repository` are set for both Workers.
-4. **Post-Deploy Verification:**
+4. **Monorepo Build Trigger Settings (`pnpm` / `npm` / `yarn` workspaces, `turbo.json`):**
+   - Place `open-next.config.ts` and `wrangler.jsonc` inside each app directory (`apps/<app>/`), and run `opennextjs-cloudflare` / `wrangler` commands from that app directory.
+   - Keep `root_directory: "/"` in the Cloudflare Build trigger when lockfiles (`pnpm-lock.yaml`) or shared `packages/*` live at the repo root, and run the build/deploy scoped to the app (e.g., `cd apps/<app> && npx opennextjs-cloudflare build --env prod`, `cd apps/<app> && npx opennextjs-cloudflare deploy --env prod` — or `pnpm --filter <app>... build` before `opennextjs-cloudflare` if shared `packages/*` need building first).
+   - Set `path_includes` on each trigger to `["apps/<app>/**", "packages/**", "pnpm-lock.yaml", "package.json"]` so unrelated backend/other-app commits don't trigger unnecessary builds.
+5. **Post-Deploy Verification:**
    - Test both `*.workers.dev` URLs with `curl -I` to confirm routing/middleware works.
    - Remind the user to attach custom domains in **Settings → Domains & Routes** and allow CORS on the backend APIs for the new `*.workers.dev` and custom domains.
