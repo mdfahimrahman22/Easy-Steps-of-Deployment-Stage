@@ -61,4 +61,4 @@ If deploying via Cloudflare's **Workers** ("Create an app" → Git integration w
 ## 4. Post-Deploy Notes
 - **CORS:** Ensure the backend API allows requests from your `*.workers.dev` / `*.pages.dev` and custom domains.
 - **Env Var Updates:** `NEXT_PUBLIC_*` values are baked in at build time; trigger a new deployment after changing them.
-- **SSR / API Routes:** If you later add server-side features, use [vinext](https://github.com/cloudflare/vinext) on Cloudflare Workers instead of static export.
+- **SSR / API Routes:** If you later add server-side features (`getServerSideProps`, API routes, Server Actions), follow [Cloudflare_NextJS_vinext_SSR_Deploy.md](./Cloudflare_NextJS_vinext_SSR_Deploy.md) using [vinext](https://github.com/cloudflare/vinext) on Cloudflare Workers instead of static export.
