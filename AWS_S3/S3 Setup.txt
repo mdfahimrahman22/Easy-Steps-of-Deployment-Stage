@@ -81,3 +81,28 @@
 4. Create User attaching the policy
 
 5. Create access key
+
+
+6. Enable Bucket Versioning (Recommended for Accidental Delete/Overwrite Protection):
+   - Open the target S3 bucket in the AWS S3 Console.
+   - Go to the "Properties" tab.
+   - Under "Bucket Versioning", click "Edit".
+   - Select "Enable" and click "Save changes".
+   - Note: Versioning protects files deleted or overwritten after enabling it; it does not recover objects deleted prior to enabling versioning.
+
+
+7. Configure Lifecycle Rule for Noncurrent Version Cleanup (Recommended when Versioning is Enabled):
+   - Go to the "Management" tab -> "Lifecycle rules" -> click "Create lifecycle rule".
+   - Lifecycle rule name: cleanup-noncurrent-versions
+   - Choose a rule scope:
+     * Select "Apply to all objects in the bucket" and check the acknowledgment box.
+   - Lifecycle rule actions (check ONLY these two; do NOT check "Expire current versions of objects"):
+     * [x] Permanently delete noncurrent versions of objects
+     * [x] Delete expired object delete markers or incomplete multipart uploads
+   - Permanently delete noncurrent versions of objects:
+     * Days after objects become noncurrent: 30 (or 90)
+     * Number of newer versions to retain: leave blank
+   - Delete expired object delete markers or incomplete multipart uploads:
+     * [x] Delete expired object delete markers
+     * [x] Delete incomplete multipart uploads -> 7 days
+   - Click "Create rule".
