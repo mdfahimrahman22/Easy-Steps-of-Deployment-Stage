@@ -1,0 +1,20 @@
+services:
+  pgbouncer:
+    # Pin to the digest that is already running:
+    # docker image inspect <image> --format '{{json .RepoDigests}}'
+    image: edoburu/pgbouncer@sha256:<digest>
+    restart: always
+    # The app reaches the pooler over the Docker network; publish on loopback only.
+    ports:
+      - "127.0.0.1:6432:6432"
+    volumes:
+      - ./pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini
+      - ./pgbouncer/userlist.txt:/etc/pgbouncer/userlist.txt
+      # Public CA certificate. The file must exist on the host before the first start.
+      - ./pgbouncer/ca.crt:/etc/pgbouncer/ca.crt:ro
+    deploy:
+      resources:
+        limits:
+          # TLS handshakes need more than a tenth of a core.
+          cpus: "0.5"
+          memory: 128M

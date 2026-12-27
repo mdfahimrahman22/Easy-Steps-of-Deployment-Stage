@@ -1,0 +1,8 @@
+# Keep the existing "local" and loopback lines above these.
+# Replace <private-subnet> (for example 10.0.0.0/24), then replace the old catch-all line.
+# Which addresses may connect at all is decided by the firewall, not here.
+
+# Private network: password required, TLS optional while clients are being moved over.
+host    all all <private-subnet>  scram-sha-256
+# Everyone else: TLS is mandatory.
+hostssl all all all               scram-sha-256
